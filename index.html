@@ -1,350 +1,755 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>冒険の装備診断</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0a0a1a;--card:rgba(255,255,255,.06);--card-b:rgba(255,255,255,.12);--gold:#ffd700;--gold2:#ffaa00;--purple:#7c3aed;--purple2:#a855f7;--pink:#ec4899;--text:#e8e4f0;--text2:#a8a0b8}
-body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
-.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.stars span{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) infinite alternate}
-@keyframes twinkle{0%{opacity:.2}100%{opacity:1}}
-.app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:20px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
-.screen{display:none;animation:fadeIn .6s ease}
-.screen.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-h1{font-family:'Zen Maru Gothic',sans-serif;font-size:clamp(1.6rem,5vw,2.2rem);text-align:center;background:linear-gradient(135deg,var(--gold),var(--gold2),var(--purple2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
-h2{font-family:'Zen Maru Gothic',sans-serif;font-size:1.2rem;text-align:center;color:var(--gold);margin-bottom:16px}
-.subtitle{text-align:center;color:var(--text2);font-size:.85rem;margin-bottom:32px;line-height:1.6}
-.card{background:var(--card);border:1px solid var(--card-b);border-radius:16px;padding:24px;margin-bottom:16px;backdrop-filter:blur(12px);transition:all .3s}
-.card:hover{border-color:rgba(255,215,0,.3);box-shadow:0 0 20px rgba(255,215,0,.08)}
-.card h3{color:var(--gold);font-size:1rem;margin-bottom:8px}
-.card p{color:var(--text2);font-size:.85rem;line-height:1.6}
-.btn{display:block;width:100%;padding:16px;border:2px solid var(--gold);background:linear-gradient(135deg,rgba(255,215,0,.12),rgba(124,58,237,.12));color:var(--gold);font-family:'Zen Maru Gothic',sans-serif;font-size:1.05rem;font-weight:700;border-radius:12px;cursor:pointer;transition:all .3s;text-align:center;margin-bottom:12px}
-.btn:hover{background:linear-gradient(135deg,rgba(255,215,0,.25),rgba(124,58,237,.25));box-shadow:0 0 24px rgba(255,215,0,.2);transform:translateY(-2px)}
-.btn.small{padding:12px;font-size:.9rem}
-.btn.ghost{border-color:var(--text2);color:var(--text2);background:transparent}
-.btn.ghost:hover{border-color:var(--gold);color:var(--gold)}
-.progress{width:100%;height:6px;background:rgba(255,255,255,.08);border-radius:3px;margin-bottom:24px;overflow:hidden}
-.progress-bar{height:100%;background:linear-gradient(90deg,var(--purple),var(--gold));border-radius:3px;transition:width .4s ease}
-.q-number{color:var(--purple2);font-size:.8rem;margin-bottom:8px}
-.q-text{font-size:1.05rem;font-weight:700;line-height:1.7;margin-bottom:24px;min-height:80px}
-.choices{display:flex;flex-direction:column;gap:10px}
-.choice{padding:14px 18px;background:var(--card);border:1px solid var(--card-b);border-radius:10px;cursor:pointer;transition:all .3s;font-size:.9rem}
-.choice:hover{border-color:var(--gold);background:rgba(255,215,0,.08)}
-.result-icon{font-size:4rem;text-align:center;margin-bottom:16px}
-.result-title{font-family:'Zen Maru Gothic',sans-serif;font-size:clamp(1.3rem,4.5vw,1.8rem);text-align:center;color:var(--gold);margin-bottom:4px}
-.result-type{text-align:center;color:var(--text2);font-size:.8rem;margin-bottom:24px}
-.section{margin-bottom:20px}
-.section-label{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;margin-bottom:8px}
-.section-label.soul{color:#a78bfa}
-.section-label.talent{color:#34d399}
-.section-label.weakness{color:#f472b6}
-.section-label.support{color:#60a5fa}
-.section p{color:var(--text2);font-size:.88rem;line-height:1.7}
-.dev-panel{display:none;margin-top:16px;padding:16px;background:rgba(255,0,0,.06);border:1px solid rgba(255,0,0,.2);border-radius:10px;font-size:.75rem;color:#f87171}
-.dev-panel.show{display:block}
-.dev-panel table{width:100%;border-collapse:collapse;margin-top:8px}
-.dev-panel td,.dev-panel th{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;font-size:.72rem}
-.loader{text-align:center;padding:60px 0}
-.loader .spinner{width:48px;height:48px;border:3px solid var(--card-b);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 24px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.age-cards{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:480px){.age-cards{grid-template-columns:repeat(3,1fr)}}
-.age-card{text-align:center;cursor:pointer;padding:20px 12px}
-.age-card .emoji{font-size:2.4rem;margin-bottom:8px}
-.age-card .label{font-weight:700;color:var(--gold);font-size:.95rem}
-.age-card .desc{font-size:.75rem;color:var(--text2);margin-top:4px}
-.footer-note{text-align:center;font-size:.7rem;color:var(--text2);margin-top:24px;opacity:.6}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>冒険の装備診断</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #0a0a1a;
+            --card: rgba(255, 255, 255, .06);
+            --card-b: rgba(255, 255, 255, .12);
+            --gold: #ffd700;
+            --gold2: #ffaa00;
+            --purple: #7c3aed;
+            --purple2: #a855f7;
+            --pink: #ec4899;
+            --text: #e8e4f0;
+            --text2: #a8a0b8
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0
+        }
+
+        .stars span {
+            position: absolute;
+            border-radius: 50%;
+            background: #fff;
+            animation: twinkle var(--d, 3s) infinite alternate
+        }
+
+        @keyframes twinkle {
+            0% {
+                opacity: .2
+            }
+
+            100% {
+                opacity: 1
+            }
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn .6s ease
+        }
+
+        .screen.active {
+            display: block
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        h1 {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: clamp(1.6rem, 5vw, 2.2rem);
+            text-align: center;
+            background: linear-gradient(135deg, var(--gold), var(--gold2), var(--purple2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px
+        }
+
+        h2 {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: 1.2rem;
+            text-align: center;
+            color: var(--gold);
+            margin-bottom: 16px
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text2);
+            font-size: .85rem;
+            margin-bottom: 32px;
+            line-height: 1.6
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-b);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            backdrop-filter: blur(12px);
+            transition: all .3s
+        }
+
+        .card:hover {
+            border-color: rgba(255, 215, 0, .3);
+            box-shadow: 0 0 20px rgba(255, 215, 0, .08)
+        }
+
+        .card h3 {
+            color: var(--gold);
+            font-size: 1rem;
+            margin-bottom: 8px
+        }
+
+        .card p {
+            color: var(--text2);
+            font-size: .85rem;
+            line-height: 1.6
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--gold);
+            background: linear-gradient(135deg, rgba(255, 215, 0, .12), rgba(124, 58, 237, .12));
+            color: var(--gold);
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all .3s;
+            text-align: center;
+            margin-bottom: 12px
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(255, 215, 0, .25), rgba(124, 58, 237, .25));
+            box-shadow: 0 0 24px rgba(255, 215, 0, .2);
+            transform: translateY(-2px)
+        }
+
+        .btn.small {
+            padding: 12px;
+            font-size: .9rem
+        }
+
+        .btn.ghost {
+            border-color: var(--text2);
+            color: var(--text2);
+            background: transparent
+        }
+
+        .btn.ghost:hover {
+            border-color: var(--gold);
+            color: var(--gold)
+        }
+
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, .08);
+            border-radius: 3px;
+            margin-bottom: 24px;
+            overflow: hidden
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--purple), var(--gold));
+            border-radius: 3px;
+            transition: width .4s ease
+        }
+
+        .q-number {
+            color: var(--purple2);
+            font-size: .8rem;
+            margin-bottom: 8px
+        }
+
+        .q-text {
+            font-size: 1.05rem;
+            font-weight: 700;
+            line-height: 1.7;
+            margin-bottom: 24px;
+            min-height: 80px
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .choice {
+            padding: 14px 18px;
+            background: var(--card);
+            border: 1px solid var(--card-b);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all .3s;
+            font-size: .9rem
+        }
+
+        .choice:hover {
+            border-color: var(--gold);
+            background: rgba(255, 215, 0, .08)
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            text-align: center;
+            margin-bottom: 16px
+        }
+
+        .result-title {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: clamp(1.3rem, 4.5vw, 1.8rem);
+            text-align: center;
+            color: var(--gold);
+            margin-bottom: 4px
+        }
+
+        .result-type {
+            text-align: center;
+            color: var(--text2);
+            font-size: .8rem;
+            margin-bottom: 24px
+        }
+
+        .section {
+            margin-bottom: 20px
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .85rem;
+            font-weight: 700;
+            margin-bottom: 8px
+        }
+
+        .section-label.soul {
+            color: #a78bfa
+        }
+
+        .section-label.talent {
+            color: #34d399
+        }
+
+        .section-label.weakness {
+            color: #f472b6
+        }
+
+        .section-label.support {
+            color: #60a5fa
+        }
+
+        .section p {
+            color: var(--text2);
+            font-size: .88rem;
+            line-height: 1.7
+        }
+
+        .dev-panel {
+            display: none;
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(255, 0, 0, .06);
+            border: 1px solid rgba(255, 0, 0, .2);
+            border-radius: 10px;
+            font-size: .75rem;
+            color: #f87171
+        }
+
+        .dev-panel.show {
+            display: block
+        }
+
+        .dev-panel table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px
+        }
+
+        .dev-panel td,
+        .dev-panel th {
+            padding: 4px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, .06);
+            text-align: left;
+            font-size: .72rem
+        }
+
+        .loader {
+            text-align: center;
+            padding: 60px 0
+        }
+
+        .loader .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--card-b);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 24px
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .age-cards {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px
+        }
+
+        @media(min-width:480px) {
+            .age-cards {
+                grid-template-columns: repeat(3, 1fr)
+            }
+        }
+
+        .age-card {
+            text-align: center;
+            cursor: pointer;
+            padding: 20px 12px
+        }
+
+        .age-card .emoji {
+            font-size: 2.4rem;
+            margin-bottom: 8px
+        }
+
+        .age-card .label {
+            font-weight: 700;
+            color: var(--gold);
+            font-size: .95rem
+        }
+
+        .age-card .desc {
+            font-size: .75rem;
+            color: var(--text2);
+            margin-top: 4px
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: .7rem;
+            color: var(--text2);
+            margin-top: 24px;
+            opacity: .6
+        }
+
+        .radar-wrap {
+            text-align: center;
+            margin-bottom: 24px
+        }
+
+        .radar-wrap canvas {
+            max-width: 100%;
+            height: auto
+        }
+
+        .allrounder-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            background: linear-gradient(135deg, rgba(52, 211, 153, .2), rgba(96, 165, 250, .2));
+            border: 1px solid rgba(52, 211, 153, .4);
+            border-radius: 20px;
+            font-size: .75rem;
+            color: #34d399;
+            margin-bottom: 12px
+        }
+    </style>
 </head>
+
 <body>
-<div class="stars" id="stars"></div>
-<div class="app" id="app"></div>
-<script>
-/* ===== DATA ===== */
-const ITEMS=[
-{id:"feather",name:"閃光のフェザーブレード",short:"フェザーブレード",type:"アイデア・直感型",icon:"🪶",prefix:"A",w:{ai:.9,ah:.7,as:.2,ar:.2}},
-{id:"shield",name:"星霜のクリスタルシールド",short:"クリスタルシールド",type:"防御・慎重型",icon:"💎",prefix:"B",w:{ai:.2,ah:.1,as:.4,ar:.9}},
-{id:"grimoire",name:"叡智のロジック・グリモア",short:"ロジック・グリモア",type:"手順・構造型",icon:"📕",prefix:"A",w:{ai:.1,ah:.1,as:.8,ar:.9}},
-{id:"boots",name:"瞬足のエンジンブーツ",short:"エンジンブーツ",type:"実行・体験型",icon:"👟",prefix:"B",w:{ai:.3,ah:1,as:.2,ar:.3}},
-{id:"lens",name:"虹色のエモーションレンズ",short:"エモーションレンズ",type:"共感・対人型",icon:"🌈",prefix:"A",w:{ai:.2,ah:.2,as:.9,ar:.4}},
-{id:"mirror",name:"深海のしずく・ミラー",short:"しずく・ミラー",type:"内省・思考型",icon:"🌊",prefix:"B",w:{ai:.6,ah:.1,as:.7,ar:.5}},
-{id:"breaker",name:"紅蓮のブレイブ・ブレイカー",short:"ブレイブ・ブレイカー",type:"突破・集中型",icon:"🔥",prefix:"A",w:{ai:.2,ah:.9,as:.4,ar:.6}},
-{id:"gear",name:"黄金のクロックワーク・ギア",short:"クロックワーク・ギア",type:"習慣・こだわり型",icon:"⚙️",prefix:"B",w:{ai:.1,ah:.1,as:.5,ar:1}},
-{id:"hammer",name:"目覚めの大地・ハンマー",short:"大地・ハンマー",type:"低覚醒・爆発型",icon:"⛰️",prefix:"A",w:{ai:.8,ah:.2,as:.3,ar:.5}},
-{id:"flute",name:"言霊のハーモニー・フルート",short:"ハーモニー・フルート",type:"言語・説明型",icon:"🎶",prefix:"B",w:{ai:.3,ah:.6,as:.7,ar:.5}},
-{id:"scope",name:"天空のパノラマ・スコープ",short:"パノラマ・スコープ",type:"全体・視覚型",icon:"🌌",prefix:"A",w:{ai:.6,ah:.2,as:.2,ar:.8}},
-{id:"armor",name:"誇り高きガーディアン・アーマー",short:"ガーディアン・アーマー",type:"規範・責任型",icon:"⚜️",prefix:"B",w:{ai:.1,ah:.2,as:.8,ar:.8}}
-];
+    <div class="stars" id="stars"></div>
+    <div class="app" id="app"></div>
+    <script>
+        /* ===== DATA ===== */
+        const ITEMS = [
+            { id: "feather", name: "閃光のフェザーブレード", short: "フェザーブレード", type: "アイデア・直感型", icon: "🪶", prefix: "A", w: { ai: .9, ah: .7, as: .2, ar: .2 } },
+            { id: "shield", name: "星霜のクリスタルシールド", short: "クリスタルシールド", type: "防御・慎重型", icon: "💎", prefix: "B", w: { ai: .2, ah: .1, as: .4, ar: .9 } },
+            { id: "grimoire", name: "叡智のロジック・グリモア", short: "ロジック・グリモア", type: "手順・構造型", icon: "📕", prefix: "A", w: { ai: .1, ah: .1, as: .8, ar: .9 } },
+            { id: "boots", name: "瞬足のエンジンブーツ", short: "エンジンブーツ", type: "実行・体験型", icon: "👟", prefix: "B", w: { ai: .3, ah: 1, as: .2, ar: .3 } },
+            { id: "lens", name: "虹色のエモーションレンズ", short: "エモーションレンズ", type: "共感・対人型", icon: "🌈", prefix: "A", w: { ai: .2, ah: .2, as: .9, ar: .4 } },
+            { id: "mirror", name: "深海のしずく・ミラー", short: "しずく・ミラー", type: "内省・思考型", icon: "🌊", prefix: "B", w: { ai: .6, ah: .1, as: .7, ar: .5 } },
+            { id: "breaker", name: "紅蓮のブレイブ・ブレイカー", short: "ブレイブ・ブレイカー", type: "突破・集中型", icon: "🔥", prefix: "A", w: { ai: .2, ah: .9, as: .4, ar: .6 } },
+            { id: "gear", name: "黄金のクロックワーク・ギア", short: "クロックワーク・ギア", type: "習慣・こだわり型", icon: "⚙️", prefix: "B", w: { ai: .1, ah: .1, as: .5, ar: 1 } },
+            { id: "hammer", name: "目覚めの大地・ハンマー", short: "大地・ハンマー", type: "低覚醒・爆発型", icon: "⛰️", prefix: "A", w: { ai: .8, ah: .2, as: .3, ar: .5 } },
+            { id: "flute", name: "言霊のハーモニー・フルート", short: "ハーモニー・フルート", type: "言語・説明型", icon: "🎶", prefix: "B", w: { ai: .3, ah: .6, as: .7, ar: .5 } },
+            { id: "scope", name: "天空のパノラマ・スコープ", short: "パノラマ・スコープ", type: "全体・視覚型", icon: "🌌", prefix: "A", w: { ai: .6, ah: .2, as: .2, ar: .8 } },
+            { id: "armor", name: "誇り高きガーディアン・アーマー", short: "ガーディアン・アーマー", type: "規範・責任型", icon: "⚜️", prefix: "B", w: { ai: .1, ah: .2, as: .8, ar: .8 } }
+        ];
 
-const MODES=[
-{id:"normal",name:"ノーマル",pA:"きらめく",pB:"無敵の",pri:1},
-{id:"over",name:"過覚醒",pA:"あせりすぎの",pB:"そわそわ",pri:3},
-{id:"explosion",name:"爆発",pA:"あらしの",pB:"バチバチ",pri:5},
-{id:"sensitive",name:"センシティブ",pA:"ぽけーっとした",pB:"くもり空の",pri:2},
-{id:"inner",name:"インナー",pA:"もじもじ",pB:"ひとりぼっちの",pri:4}
-];
+        const MODES = [
+            { id: "normal", name: "ノーマル", pA: "きらめく", pB: "無敵の", pri: 1 },
+            { id: "over", name: "過覚醒", pA: "あせりすぎの", pB: "そわそわ", pri: 3 },
+            { id: "explosion", name: "爆発", pA: "あらしの", pB: "バチバチ", pri: 5 },
+            { id: "sensitive", name: "センシティブ", pA: "ぽけーっとした", pB: "くもり空の", pri: 2 },
+            { id: "inner", name: "インナー", pA: "もじもじ", pB: "ひとりぼっちの", pri: 4 }
+        ];
 
-// Question weight mapping: [itemIndex, weight]
-const Q_MAP=[
-[[0,3],[3,2],[6,1]],       // Q1
-[[1,3],[7,2],[2,1]],       // Q2
-[[2,3],[10,1],[9,1]],      // Q3
-[[6,2],[0,2],[3,1]],       // Q4
-[[4,3],[11,1]],            // Q5
-[[2,2],[9,2],[10,1]],      // Q6
-[[10,3],[8,1]],            // Q7
-[[5,3],[10,1]],            // Q8
-[[11,3],[7,1],[6,1]],      // Q9
-[[7,3],[1,1]],             // Q10
-[[9,3],[5,1]],             // Q11
-[[8,2],[3,2],[0,1]],       // Q12
-[[4,2],[1,2],[5,1]],       // Q13
-[[6,2],[11,2],[3,1]],      // Q14
-[[8,3],[6,1]]              // Q15
-];
+        // Question weight mapping: [itemIndex, weight]
+        const Q_MAP = [
+            [[0, 3], [3, 2], [6, 1]],       // Q1
+            [[1, 3], [7, 2], [2, 1]],       // Q2
+            [[2, 3], [10, 1], [9, 1]],      // Q3
+            [[6, 2], [0, 2], [3, 1]],       // Q4
+            [[4, 3], [11, 1]],            // Q5
+            [[2, 2], [9, 2], [10, 1]],      // Q6
+            [[10, 3], [8, 1]],            // Q7
+            [[5, 3], [10, 1]],            // Q8
+            [[11, 3], [7, 1], [6, 1]],      // Q9
+            [[7, 3], [1, 1]],             // Q10
+            [[9, 3], [5, 1]],             // Q11
+            [[8, 2], [3, 2], [0, 1]],       // Q12
+            [[4, 2], [1, 2], [5, 1]],       // Q13
+            [[6, 2], [11, 2], [3, 1]],      // Q14
+            [[8, 3], [6, 1]]              // Q15
+        ];
 
-const QUESTIONS={
-item:{
-preschool:[
-"興味のあるものへ一直線に走り出し、制止が難しい。",
-"変化（予定変更や道順の違い）に対して、激しく抵抗したり不安がったりする。",
-"物の仕組み、記号、数字、特定のキャラクターなどへの知識が驚くほど深い。",
-"手先が不器用、または運動のバランスをとるのが苦手そうに見える。",
-"言葉の意味をそのまま受け取りすぎて、冗談や比喩が通じにくい。",
-"音、光、肌触り（服のタグなど）に対して、非常に敏感または鈍感。",
-"視線が合いにくい、または独特なタイミングで笑ったり話したりする。",
-"独り言が多い、または自分の好きな話を一方的に続ける傾向がある。",
-"順番待ちや「貸して」が苦手で、衝動的に手が出てしまう。",
-"パズル、地図、絵など、視覚的な情報を覚えるのが非常に早い。",
-"常に体を動かしているか、逆に極端に動作がゆっくりしている。",
-"危険に対する意識が低く、高い所や道路へ飛び出してしまう。",
-"ごっこ遊びで、独特な設定や細かいルールにこだわりを見せる。",
-"感情の切り替えが苦手で、一度泣き出すと収拾がつかなくなる。",
-"大人の顔色をよく見ていて、褒められるために一生懸命頑張る。"
-],
-elementary:[
-"ひらめきはすごいが、片付けや忘れ物など「日常の管理」が苦手。",
-"慎重すぎて、納得するまで自分から動こうとしない。",
-"手順が決まっていない自由時間や、図工の「自由に作ろう」が苦手。",
-"興味があることへの集中力はすごいが、興味がないことは1分ももたない。",
-"周りの子の気持ちを敏感に察して、自分が疲れてしまうことがある。",
-"理科の実験や歴史のデータなど、論理的な情報を整理するのが好き。",
-"話を聞くよりも、説明書や図解を読んだほうが圧倒的に理解が早い。",
-"自分の世界に没頭して、空想したり考え事をしたりするのが大好き。",
-"不公平なことや、ルール違反を見ると、許せない気持ちが強く湧く。",
-"一度決めた習慣（登校ルートや宿題のタイミング）は絶対に変えたくない。",
-"会話のキャッチボールより、自分の知識を発表するほうが得意。",
-"運動やダンスで、自分の体があまり思い通りに動かない感覚がある。",
-"「もしも〜だったら」という想像力が豊かで、不安も膨らみやすい。",
-"リーダーシップを取りたがるが、思い通りにいかないと投げ出してしまう。",
-"エンジンがかかるのは遅いが、一度集中するとプロのような成果を出す。"
-],
-adult:[
-"拡散的思考が得意で、同時に複数のアイデアが浮かぶが完遂が難しい。",
-"感覚刺激（騒音、強い光、特定の匂い）による疲弊が激しい。",
-"社会的なマナーや暗黙の了解を、知識として「学習」して身につけてきた。",
-"スケジュール管理が過剰に細かいか全くできないかの両極端だ。",
-"他者の感情に深く共鳴しすぎてしまい、境界線を引くのが難しい。",
-"知的好奇心が強く、専門分野において徹底的に調べ上げる。",
-"口頭指示は抜けやすいが、テキストや図面の情報は忘れない。",
-"自分の内面をメタ認知する時間が生活に不可欠だ。",
-"完璧主義で、自他に対して「正解」を求めてしまう。",
-"予期せぬトラブルが起きると脳内がフリーズしてパニックになる。",
-"多弁で話しすぎるか、逆に言葉が全く出ないかの差が激しい。",
-"マルチタスクを強行すると心身にすぐ不調が出る。",
-"他者の視線や評価に対して過剰に防衛的（あるいは迎合的）になる。",
-"身体感覚が独特で、距離感の把握や力の加減が難しい。",
-"長期目標に対して独自のペースと執着心を持って完遂する。"
-]},
-mode:[
-"頭が休まる暇がなく、夜も目が冴えて眠れない日が続いた。",
-"些細な刺激にイライラし、貧乏ゆすりや独り言が止まらなかった。",
-"感情を抑えきれず、叫んだり物に当たったりすることが何度もあった。",
-"人との会話で、つい攻撃的な物言いや激しい言い返しをしてしまった。",
-"何を見ても感動せず、味気ない日々に感じることが多かった。",
-"体が鉛のように重く、呼んでも聞こえないようなぼんやりした時間が多かった。",
-"自分を責める気持ちが強く、「消えてしまいたい」と思う瞬間があった。",
-"誰とも関わりたくなく、物理的・心理的に殻に閉じこもっていた。",
-"自分の特性を前向きに活かせている感覚があった。",
-"トラブルがあっても自分で立て直すことができた。"
-]};
+        const QUESTIONS = {
+            item: {
+                preschool: [
+                    "興味のあるものへ一直線に走り出し、制止が難しい。",
+                    "変化（予定変更や道順の違い）に対して、激しく抵抗したり不安がったりする。",
+                    "物の仕組み、記号、数字、特定のキャラクターなどへの知識が驚くほど深い。",
+                    "手先が不器用、または運動のバランスをとるのが苦手そうに見える。",
+                    "言葉の意味をそのまま受け取りすぎて、冗談や比喩が通じにくい。",
+                    "音、光、肌触り（服のタグなど）に対して、非常に敏感または鈍感。",
+                    "視線が合いにくい、または独特なタイミングで笑ったり話したりする。",
+                    "独り言が多い、または自分の好きな話を一方的に続ける傾向がある。",
+                    "順番待ちや「貸して」が苦手で、衝動的に手が出てしまう。",
+                    "パズル、地図、絵など、視覚的な情報を覚えるのが非常に早い。",
+                    "常に体を動かしているか、逆に極端に動作がゆっくりしている。",
+                    "危険に対する意識が低く、高い所や道路へ飛び出してしまう。",
+                    "ごっこ遊びで、独特な設定や細かいルールにこだわりを見せる。",
+                    "感情の切り替えが苦手で、一度泣き出すと収拾がつかなくなる。",
+                    "大人の顔色をよく見ていて、褒められるために一生懸命頑張る。"
+                ],
+                elementary: [
+                    "ひらめきはすごいが、片付けや忘れ物など「日常の管理」が苦手。",
+                    "慎重すぎて、納得するまで自分から動こうとしない。",
+                    "手順が決まっていない自由時間や、図工の「自由に作ろう」が苦手。",
+                    "興味があることへの集中力はすごいが、興味がないことは1分ももたない。",
+                    "周りの子の気持ちを敏感に察して、自分が疲れてしまうことがある。",
+                    "理科の実験や歴史のデータなど、論理的な情報を整理するのが好き。",
+                    "話を聞くよりも、説明書や図解を読んだほうが圧倒的に理解が早い。",
+                    "自分の世界に没頭して、空想したり考え事をしたりするのが大好き。",
+                    "不公平なことや、ルール違反を見ると、許せない気持ちが強く湧く。",
+                    "一度決めた習慣（登校ルートや宿題のタイミング）は絶対に変えたくない。",
+                    "会話のキャッチボールより、自分の知識を発表するほうが得意。",
+                    "運動やダンスで、自分の体があまり思い通りに動かない感覚がある。",
+                    "「もしも〜だったら」という想像力が豊かで、不安も膨らみやすい。",
+                    "リーダーシップを取りたがるが、思い通りにいかないと投げ出してしまう。",
+                    "エンジンがかかるのは遅いが、一度集中するとプロのような成果を出す。"
+                ],
+                adult: [
+                    "拡散的思考が得意で、同時に複数のアイデアが浮かぶが完遂が難しい。",
+                    "感覚刺激（騒音、強い光、特定の匂い）による疲弊が激しい。",
+                    "社会的なマナーや暗黙の了解を、知識として「学習」して身につけてきた。",
+                    "スケジュール管理が過剰に細かいか全くできないかの両極端だ。",
+                    "他者の感情に深く共鳴しすぎてしまい、境界線を引くのが難しい。",
+                    "知的好奇心が強く、専門分野において徹底的に調べ上げる。",
+                    "口頭指示は抜けやすいが、テキストや図面の情報は忘れない。",
+                    "自分の内面をメタ認知する時間が生活に不可欠だ。",
+                    "完璧主義で、自他に対して「正解」を求めてしまう。",
+                    "予期せぬトラブルが起きると脳内がフリーズしてパニックになる。",
+                    "多弁で話しすぎるか、逆に言葉が全く出ないかの差が激しい。",
+                    "マルチタスクを強行すると心身にすぐ不調が出る。",
+                    "他者の視線や評価に対して過剰に防衛的（あるいは迎合的）になる。",
+                    "身体感覚が独特で、距離感の把握や力の加減が難しい。",
+                    "長期目標に対して独自のペースと執着心を持って完遂する。"
+                ]
+            },
+            mode: [
+                "頭が休まる暇がなく、夜も目が冴えて眠れない日が続いた。",
+                "些細な刺激にイライラし、貧乏ゆすりや独り言が止まらなかった。",
+                "感情を抑えきれず、叫んだり物に当たったりすることが何度もあった。",
+                "人との会話で、つい攻撃的な物言いや激しい言い返しをしてしまった。",
+                "何を見ても感動せず、味気ない日々に感じることが多かった。",
+                "体が鉛のように重く、呼んでも聞こえないようなぼんやりした時間が多かった。",
+                "自分を責める気持ちが強く、「消えてしまいたい」と思う瞬間があった。",
+                "誰とも関わりたくなく、物理的・心理的に殻に閉じこもっていた。",
+                "自分の特性を前向きに活かせている感覚があった。",
+                "トラブルがあっても自分で立て直すことができた。"
+            ]
+        };
 
-const CHOICES_ITEM=["よくある","時々ある","あまりない","全くない"];
-const CHOICES_MODE=["非常にそうだった","時々あった","あまりなかった","全くない"];
-const SCORES=[3,2,1,0];
+        const CHOICES_ITEM = ["よくある", "時々ある", "あまりない", "全くない"];
+        const CHOICES_MODE = ["非常にそうだった", "時々あった", "あまりなかった", "全くない"];
+        const SCORES = [3, 2, 1, 0];
 
-// Tiebreak order (item index)
-const TIEBREAK=[1,7,3,8,0,2,4,5,6,9,10,11];
+        // Tiebreak order (item index)
+        const TIEBREAK = [1, 7, 3, 8, 0, 2, 4, 5, 6, 9, 10, 11];
 
-/* ===== RESULT DATA (60 patterns) ===== */
-const R={};
-function r(item,mode,s,t,w,sp){if(!R[item])R[item]={};R[item][mode]={s,t,w,sp};}
-// feather
-r("feather","normal","0から1を生み出す「ひらめきの天才」。","好奇心の塊で、誰も思いつかないアイデアを次々に出します。世界を新しく塗り替える力を持っています。","単純作業や「じっとしていること」は、翼を縛られるのと同じくらい苦痛です。","「すごい思いつきだね！」とまずは面白がりましょう。");
-r("feather","over","脳が高速回転しすぎて、ブレーキが効かない状態。","情報収集能力が極限まで高まっています。今は「多動」ではなく「高速探索」中です。","一つのことを最後までやり遂げるのは、今の脳の状態では至難の業です。","情報を減らしましょう。やることを1つだけに絞り、視界に入るものを片付けます。");
-r("feather","explosion","溢れるエネルギーが制御不能になったメルトダウン状態。","凄まじい「変革のエネルギー」。否定された悲しみが強い力に変わっています。","言葉による説得や反省は、今は一切耳に届きません。","物理的な安全を確保し、嵐が過ぎるのを待ちます。落ち着いてから「悲しかったね」と共感します。");
-r("feather","sensitive","脳がオーバーヒートし、一時的にシャットダウンしている状態。","無意識下で情報を整理し、次の「ひらめき」を充電しています。","外からの呼びかけに反応すること。今は「地上」に意識がありません。","「今は充電中」と割り切り、無理に動かさないこと。五感への刺激を最低限にします。");
-r("feather","inner","自分のアイデアが否定されるのを恐れ、翼を畳んでしまった状態。","自分の内側を深く見つめ、思索を深めています。","自信を持って発言すること。失敗を極端に恐れています。","小さな「できた」を見逃さず、レベルアップとして承認し、安心感を育てます。");
-// shield
-r("shield","normal","わずかな変化も見逃さない「安心の守護者」。","リスク管理能力が抜群。周囲が気づかない「危うさ」を事前に察知し平和を守ります。","急な予定変更や根拠のない「大丈夫」という言葉。","「次の予定」を早めに伝え、見通しを持たせてあげることで盾の硬度が増します。");
-r("shield","over","周囲のノイズを拾いすぎて、センサーが敏感になりすぎた状態。","驚異的な観察力。今は「細かいところまで見えすぎている」状態です。","優先順位をつけること。すべてが「一大事」に見えてしまいます。","物理的に静かな環境へ。イヤーマフや落ち着ける「秘密基地」が有効です。");
-r("shield","explosion","境界線を守るために、全力でトゲを突き出している防衛状態。","自分を守るための強い自己主張。不快なものへの断固たる拒絶。","相手を受け入れること。今は「侵入者」から身を守ることで精一杯です。","距離をとりましょう。「君のエリアは守られているよ」というメッセージを態度で示します。");
-r("shield","sensitive","刺激が多すぎて、感覚を麻痺させて身を守っている状態。","ストレスから心を守るための「適応的なフリーズ」。","自分の気持ちを言葉にすること。感覚がマインドフルではありません。","好きな触り心地のぬいぐるみや温かい飲み物で、ゆっくりと身体感覚を取り戻させます。");
-r("shield","inner","誰も信じられなくなり、心のシェルターに深く潜った状態。","徹底した自己完結。自分の世界を誰にも汚させない強さ。","他者とのコミュニケーションや協力プレイ。","無理に引きずり出さないこと。横にいて「味方だよ」という気配だけを伝え続けます。");
-// grimoire
-r("grimoire","normal","混沌とした世界を整理する「秩序の魔術師」。","複雑な情報を分解し最短ルートを見つける天才。マニュアル作りや分析で右に出る者はいません。","「適当にやって」という曖昧な指示。基準がないと魔法が使えません。","終わりまでの「手順」と「ゴール」を紙に書いて渡すと、魔法の書が輝き出します。");
-r("grimoire","over","「正解」を求めて情報の迷宮でパニックになっている状態。","超高精度のエラーチェック能力。間違いを一つも逃さない集中力。","柔軟な対応。一つの間違いを見つけると全体がストップしてしまいます。","「今の正解はこれだよ」と優先順位を1つに絞って上書きしてあげましょう。");
-r("grimoire","explosion","予定が崩れ、頭の中のページがバラバラに引き裂かれた状態。","論理を守ろうとする凄まじい意志。正義を貫くエネルギー。","感情的ななだめ。理屈が通らない慰めは火に油を注ぎます。","一度リセット。事実だけを淡々と伝え「次はこの手順でいこう」と新ページを提示します。");
-r("grimoire","sensitive","情報が多すぎて脳内ライブラリがフリーズした状態。","膨大なデータを無意識下でリンクさせている「ディープラーニング」中。","リアルタイムの会話。呼びかけが「文字化け」して聞こえています。","視覚情報を減らし、脳内の整理が終わるまで静かに待ちましょう。");
-r("grimoire","inner","失敗を恐れ、白紙のページを抱えて震えている状態。","慎重なリスク検討。二度と同じ間違いをしないための深い内省。","未知の領域への一歩。正解がないことが恐怖になっています。","「失敗しても書き直せるよ」と伝え、最初の1行だけを一緒に作ります。");
-// boots
-r("boots","normal","体験を力に変える「光速の開拓者」。","考えるより先に動く圧倒的な推進力。現場で学び道を切り拓く勇気があります。","長時間の座学や待機。エンジンを止めることが最大のストレスです。","「まずはやってみよう！」が最高の合言葉。動きながら学べる環境を作りましょう。");
-r("boots","over","行き先不明のままアクセルが踏みっぱなしの状態。","驚異的な周囲への反応速度。あらゆるチャンスに飛び込む準備状態。","立ち止まって考えること。ブレーキランプが故障しています。","物理的な「コース（枠組み）」を作り、エネルギーを安全な方向へ誘導します。");
-r("boots","explosion","自由を縛られ、エンジンが焼き付いて暴走している状態。","不当な束縛を跳ね除ける野生のパワー。現状打破のエネルギー。","「静かにしなさい」という命令。抑圧されるほど火力が上がります。","広い場所へ移動し、エネルギーを「発散」させます。落ち着いてから走るルールを決めます。");
-r("boots","sensitive","ガソリンが空になり、道端でエンストしている状態。","次の冒険に向けた「完全休息」。限界を超えて頑張った証拠です。","移動や返事。指一本動かすのも重労働な状態です。","無理に歩かせず、十分な栄養と睡眠を。レッカー移動（親の介助）が必要な時です。");
-r("boots","inner","転んだショックで、ブーツを脱いで座り込んでいる状態。","自分の限界を知るための「セルフメンテナンス」。","「自分は下手だ」という劣等感。得意のスピードが怖くなっています。","「ここまで走れたのはすごいよ」と走行距離（努力）を褒め、自信の再点火を待ちます。");
-// lens
-r("lens","normal","人の心を繋ぎ合わせる「愛のヒーラー」。","相手の気持ちを色として感じるような深い共感力。場を和ませる奇跡の才能。","ギスギスした競争や誰かが傷つく場面を見るのが耐えられません。","「君がいるとみんな安心するね」とその存在自体を肯定しましょう。");
-r("lens","over","相手の顔色を見すぎて、自分を見失っている状態。","360度の感情センサー。周囲のニーズを察知する超能力的な敏感さ。","「自分はどうしたいか」を決めること。自分と他人の境界が消えています。","「君はどう思う？」と優しく問いかけ、自分軸に戻す手伝いをしてあげてください。");
-r("lens","explosion","周囲の怒りや悲しみを吸い込みすぎて爆発した状態。","感情の増幅器。誰かのために怒れるピュアで熱い心。","冷静な話し合い。感情の津波に飲み込まれて自分でも制御できません。","まずは親が落ち着くこと。鏡のように親の冷静さがレンズに反射して伝わります。");
-r("lens","sensitive","感情のキャパシティが満杯になり、白黒の世界に逃げた状態。","心を守るための「感情のセーフモード」。","コミュニケーション。何も感じないように心を空っぽにしています。","言葉を使わない癒やしを。ハグや静かに寄り添うだけでレンズは浄化されます。");
-r("lens","inner","自分がいると場が乱れると思い込み、気配を消している状態。","究極の献身。自分が消えてでも平和を守ろうとする高潔さ。","注目を浴びること。自己主張を「悪」だと思い込んでいます。","「君がそこにいるだけで、私は嬉しい」というメッセージを伝え続けてください。");
-// mirror
-r("mirror","normal","真理の海を泳ぐ「静かなる哲学者」。","自分の心を客観的に見つめる高いメタ認知能力。自分を律する強い精神性。","表面的な雑談や意味のない集団行動。","「一人の時間」は彼にとっての酸素です。邪魔されない空間を保証しましょう。");
-r("mirror","over","自分の「ダメなところ」ばかりを映し出す、脳内会議のパニック。","徹底した自己検証能力。より良くなろうとする向上心の裏返し。","思考を止めること。反省がループしてしまい出口が見えません。","「今は十分考えたね」と思考を切り上げるスイッチ役になってあげてください。");
-r("mirror","explosion","溜め込んだ違和感が、冷徹な真実（言葉）として噴出した状態。","本質を突く鋭い洞察。ごまかしを許さない誠実さ。","感情をオブラートに包むこと。正論という武器で相手をなぎ倒します。","「その通りだね」と一度認めつつ、「伝え方」の武器を一緒に選ぶ練習を。");
-r("mirror","sensitive","思考の深海に潜りすぎ、水圧（疲れ）で動けなくなった状態。","圧倒的な「空想の翼」。深い精神世界での休息。","現実世界のルーティン。着替えや食事さえも「遠い出来事」です。","地上（現実）への案内人に。優しく手を引いて一つずつ現実の動作を。");
-r("mirror","inner","誰も自分を理解してくれないと悟り、深海に沈んだ状態。","孤独の中でも折れない「自分軸」の構築。","助けを求めること。一人で完結させる癖がついています。","潜水艦（親）が隣に並走していることを、静かな態度で示し続けましょう。");
-// breaker
-r("breaker","normal","限界を超えていく「不屈の挑戦者」。","決めた目標に対して岩をも砕く集中力を発揮。歴史を変えるのはこのタイプです。","途中でやめること。集中が切れる時の衝撃は凄まじいものがあります。","区切りをつける時は「予告」を。集中を丁寧に「着陸」させてあげましょう。");
-r("breaker","over","「勝たなきゃ！」という強迫観念で余裕を失った突撃状態。","異常なほどの瞬発力。誰よりも速くゴールを掴もうとする執念。","仲間との歩調。視界が狭くなり周りの存在が消えています。","広い視点へ誘導。「あっちの景色も見てみよう」と一旦クールダウンを。");
-r("breaker","explosion","目標を邪魔され、情熱が怒りの炎に変わった状態。","絶対に妥協しない魂。壁をぶち破るための圧倒的な火力。","敗北の受容。負けや失敗は「自分の存在否定」に感じられています。","「悔しかったね」と情熱そのものを認めます。落ち着いてから「次の作戦」を。");
-r("breaker","sensitive","全エネルギーを使い果たし、灰になった状態。","限界までやり抜いた証。脳の回路をクールダウンしています。","次の目標設定。今は何も考えられない「無」の状態です。","勇者の休息。何もしない時間をたっぷり与え、エネルギーが溜まるのを待ちます。");
-r("breaker","inner","自尊心の盾が壊れ、弱気な自分を隠している状態。","次の戦いに向けた慎重なエネルギー温存。","視線を上げること。負けた自分を恥じています。","「勝っても負けても、君は勇者だよ」と存在の価値を伝え直しましょう。");
-// gear
-r("gear","normal","正確なリズムを刻み、秩序を作る「安定の神」。","習慣化の天才。一度歯車が噛み合えば誰にも真似できない持続力を発揮します。","「適当に」「いい感じに」という曖昧なルール。","彼のルーティンを尊重しましょう。それが「心の平和」を保つエネルギー源です。");
-r("gear","over","歯車が空回りし、完璧を求めて修正が止まらない状態。","超高精度のエラーチェック。細かな間違いも逃しません。","切り上げること。終わりが見えないと歯車が止まりません。","「あと○分で終わり」とタイマーを使い、終わりのタイミングを可視化します。");
-r("gear","explosion","ルーティンを壊され、歯車が噛み合わず火花を散らしている状態。","自分のスタイルを貫く圧倒的な意志の強さ。","予想外の事態への適応。脳が「エラー」で埋め尽くされています。","謝罪とリセット。「元に戻そうね」と伝え、安心できるいつもの形に修復する手伝いを。");
-r("gear","sensitive","変化に対応しようとして摩耗し、自動操縦で動いている状態。","疲れていても最低限の役割をこなす強い責任感の裏返し。","創造的な活動や新しいことを楽しむ余裕。","「いつも通りでいいよ」と伝え、新しい刺激を一切与えない時間を作ります。");
-r("gear","inner","変化を恐れるあまり、極小のルーティンの中に閉じこもった状態。","狭く深い追求。特定の限定的な分野での圧倒的知識。","未知の体験への挑戦。リスクが大きく見えすぎています。","今のこだわりを徹底的に認めます。安心の土台ができて初めて歯車は外へと広がります。");
-// hammer
-r("hammer","normal","どっしり構えて世界を支える「大地の守護神」。","些細なことに動じない安定感と、いざという時の圧倒的なパワー。","素早い切り替え。エンジンがかかるまで物理的に時間がかかります。","予定の30分前からウォームアップを。ゆっくりとした動きを尊重しましょう。");
-r("hammer","over","急かされてパニックになり、巨大なハンマーを振り回している状態。","周囲に合わせようとする健気な努力の現れ。","細かい調整。焦るほどに不器用になりミスが重なります。","「時間はたっぷりあるよ」と伝え、まずは心拍数を下げさせましょう。");
-r("hammer","explosion","溜め込んだマグマが一気に噴火した天変地異のような爆発。","限界まで我慢し続けた「優しさ」の裏返し。凄まじい感情の解放。","言葉による説明。爆発中は火山の中にいるようなものです。","物理的距離をとり噴火が終わるのを待ちます。その後、溜まった原因を除去します。");
-r("hammer","sensitive","意識が地層の奥深くまで潜っている超深いスリープ状態。","完璧な外部遮断による自己防衛。エネルギーの蓄積。","覚醒。揺り起こしても脳のスイッチが入っていません。","光や音楽など五感を優しく刺激して「浮上」を手伝いましょう。");
-r("hammer","inner","「自分はのろまだ」と自分を責め、地中に隠れた状態。","自分のペースを守るための自己探求。","集団のスピード。遅れている自分に罪悪感を持っています。","「ゆっくりなのは丁寧だからだよ」とスピードを価値にしない評価を。");
-// flute
-r("flute","normal","言葉で世界を動かす「叡智の語り部」。","豊かな語彙と論理で大人とも対等に話せる知性。交渉や表現で輝きます。","「なんとなく察して」という非言語的コミュニケーション。","言葉で筋道を通して説明しましょう。納得すれば最高の協力者になります。");
-r("flute","over","思考が言葉となって溢れ出し、止まらなくなった状態。","溢れ出るアウトプット。思考が言語化され高速で整理されています。","聞き手に回ること。相手の反応を見る余裕が消えています。","「一度、紙に書いてみよう」と口からではなく手からの出力へ誘導します。");
-r("flute","explosion","言葉を矢に変えて相手を徹底的に射抜く論破モード。","矛盾を許さない正論の強さ。言葉による自己防衛能力。","感情への配慮。正しいことが「正義」であり優しさは二の次になります。","正論に正論で返さないこと。まずは「言いたいことはわかった」と受容します。");
-r("flute","sensitive","言葉の糸がもつれ、何を伝えたいか見失った状態。","脳内での情報の非言語的処理。言葉を超えたイメージ構築中。","正確な伝達。単語が出てこずもどかしさを感じています。","カードやイラストなど言葉以外のツールを使ってコミュニケーションを。");
-r("flute","inner","「自分の言葉は届かない」とフルートを折ってしまった状態。","心の中での豊かな物語紡ぎ。沈黙の中での深い内省。","声を出すこと。誤解されることを極端に恐れています。","手紙や交換日記など非対面の「文字」での対話から再開しましょう。");
-// scope
-r("scope","normal","すべてを映像で捉える「視覚の予言者」。","空間把握やデザイン能力に長け、全体像を瞬時にイメージ化できる才能。","長い話を聞くこと。言葉は「ノイズ」になりやすいです。","指示は「図解」か「写真」で。百の言葉より一の映像が彼を動かします。");
-r("scope","over","視界に入る情報が多すぎて脳内モニターが砂嵐状態。","同時に多くの情報を捉えるマルチ・オブザーバー。","絞り込むこと。目に入るものすべてが「重要」に見えています。","パーテーションなどで視界を遮り、情報の「窓」を小さくしてあげましょう。");
-r("scope","explosion","視覚的ノイズ（散らかった部屋、眩しい光）に耐えきれず爆発した状態。","美しさと調和を求める並外れた美的感性。","乱雑な環境。視覚の不調和が「痛み」として感じられています。","部屋を片付けるか暗い場所へ。視覚的な「静寂」が薬になります。");
-r("scope","sensitive","脳内の美しい映像世界に没頭し、現実を忘れている状態。","驚異的な想像力。頭の中で映画を一本上映しているような集中状態。","現実への呼び戻し。今は「ここ」に魂がいません。","肩をポンと叩くなど触覚を使ってゆっくりと現実に着地させます。");
-r("scope","inner","自分の見えている世界を共有できず、視線を落とした状態。","細部への執着による独自の芸術的センスの構築。","アイコンタクト。目が合うことで入ってくる情報が多すぎて疲弊します。","目を合わせず同じ方向（景色）を見ながら話すと安心します。");
-// armor
-r("armor","normal","みんなの期待を背負って立つ「高潔なリーダー」。","正義感が強く、誰かのために頑張ることで最大の力を発揮します。","手抜きをすること。真面目すぎて自分が疲れるまで気づきません。","「よくやってるね」と結果だけでなく「姿勢」を認めてあげましょう。");
-r("armor","over","「ちゃんとしなきゃ」という重圧で鎧が重くなりすぎた状態。","徹底したセルフコントロールの努力。完璧主義の極致。","失敗すること。一つのミスが鎧にヒビを入れるような恐怖に感じます。","「失敗はデータ収集だよ」とリフレーミングを。");
-r("armor","explosion","「なんで自分だけ頑張ってるの！」と不公平感から噴火した状態。","公平性を守ろうとする強い意志。社会を変える正義の力。","ゆるさ、適当さ。ルールを守らない他者が許せません。","彼の「頑張り」を徹底的に労い、重い鎧を一度脱がせてあげましょう。");
-r("armor","sensitive","過適応の果てに心が折れ、空っぽの鎧だけで動いている状態。","極限状態でも役割を放棄しない驚異的な自己抑制。","自分の欲求を感じること。「自分がどうしたいか」が死んでいます。","役割をすべて免除し「何もしなくていい時間」を聖域として守ります。");
-r("armor","inner","期待に応えられなかった自分を恥じ、鎧の中に隠れた状態。","孤高の努力。誰にも見せず自分を磨き直そうとする強さ。","他者への甘え。弱さを見せることは「騎士失格」だと思っています。","「弱くても、君は君だよ」と鎧の中の素顔の彼を愛していることを伝えます。");
+        /* ===== RESULT DATA (60 patterns) ===== */
+        const R = {};
+        function r(item, mode, s, t, w, sp) { if (!R[item]) R[item] = {}; R[item][mode] = { s, t, w, sp }; }
+        // feather
+        r("feather", "normal", "0から1を生み出す「ひらめきの天才」。", "好奇心の塊で、誰も思いつかないアイデアを次々に出します。世界を新しく塗り替える力を持っています。", "単純作業や「じっとしていること」は、翼を縛られるのと同じくらい苦痛です。", "「すごい思いつきだね！」とまずは面白がりましょう。");
+        r("feather", "over", "脳が高速回転しすぎて、ブレーキが効かない状態。", "情報収集能力が極限まで高まっています。今は「多動」ではなく「高速探索」中です。", "一つのことを最後までやり遂げるのは、今の脳の状態では至難の業です。", "情報を減らしましょう。やることを1つだけに絞り、視界に入るものを片付けます。");
+        r("feather", "explosion", "溢れるエネルギーが制御不能になったメルトダウン状態。", "凄まじい「変革のエネルギー」。否定された悲しみが強い力に変わっています。", "言葉による説得や反省は、今は一切耳に届きません。", "物理的な安全を確保し、嵐が過ぎるのを待ちます。落ち着いてから「悲しかったね」と共感します。");
+        r("feather", "sensitive", "脳がオーバーヒートし、一時的にシャットダウンしている状態。", "無意識下で情報を整理し、次の「ひらめき」を充電しています。", "外からの呼びかけに反応すること。今は「地上」に意識がありません。", "「今は充電中」と割り切り、無理に動かさないこと。五感への刺激を最低限にします。");
+        r("feather", "inner", "自分のアイデアが否定されるのを恐れ、翼を畳んでしまった状態。", "自分の内側を深く見つめ、思索を深めています。", "自信を持って発言すること。失敗を極端に恐れています。", "小さな「できた」を見逃さず、レベルアップとして承認し、安心感を育てます。");
+        // shield
+        r("shield", "normal", "わずかな変化も見逃さない「安心の守護者」。", "リスク管理能力が抜群。周囲が気づかない「危うさ」を事前に察知し平和を守ります。", "急な予定変更や根拠のない「大丈夫」という言葉。", "「次の予定」を早めに伝え、見通しを持たせてあげることで盾の硬度が増します。");
+        r("shield", "over", "周囲のノイズを拾いすぎて、センサーが敏感になりすぎた状態。", "驚異的な観察力。今は「細かいところまで見えすぎている」状態です。", "優先順位をつけること。すべてが「一大事」に見えてしまいます。", "物理的に静かな環境へ。イヤーマフや落ち着ける「秘密基地」が有効です。");
+        r("shield", "explosion", "境界線を守るために、全力でトゲを突き出している防衛状態。", "自分を守るための強い自己主張。不快なものへの断固たる拒絶。", "相手を受け入れること。今は「侵入者」から身を守ることで精一杯です。", "距離をとりましょう。「君のエリアは守られているよ」というメッセージを態度で示します。");
+        r("shield", "sensitive", "刺激が多すぎて、感覚を麻痺させて身を守っている状態。", "ストレスから心を守るための「適応的なフリーズ」。", "自分の気持ちを言葉にすること。感覚がマインドフルではありません。", "好きな触り心地のぬいぐるみや温かい飲み物で、ゆっくりと身体感覚を取り戻させます。");
+        r("shield", "inner", "誰も信じられなくなり、心のシェルターに深く潜った状態。", "徹底した自己完結。自分の世界を誰にも汚させない強さ。", "他者とのコミュニケーションや協力プレイ。", "無理に引きずり出さないこと。横にいて「味方だよ」という気配だけを伝え続けます。");
+        // grimoire
+        r("grimoire", "normal", "混沌とした世界を整理する「秩序の魔術師」。", "複雑な情報を分解し最短ルートを見つける天才。マニュアル作りや分析で右に出る者はいません。", "「適当にやって」という曖昧な指示。基準がないと魔法が使えません。", "終わりまでの「手順」と「ゴール」を紙に書いて渡すと、魔法の書が輝き出します。");
+        r("grimoire", "over", "「正解」を求めて情報の迷宮でパニックになっている状態。", "超高精度のエラーチェック能力。間違いを一つも逃さない集中力。", "柔軟な対応。一つの間違いを見つけると全体がストップしてしまいます。", "「今の正解はこれだよ」と優先順位を1つに絞って上書きしてあげましょう。");
+        r("grimoire", "explosion", "予定が崩れ、頭の中のページがバラバラに引き裂かれた状態。", "論理を守ろうとする凄まじい意志。正義を貫くエネルギー。", "感情的ななだめ。理屈が通らない慰めは火に油を注ぎます。", "一度リセット。事実だけを淡々と伝え「次はこの手順でいこう」と新ページを提示します。");
+        r("grimoire", "sensitive", "情報が多すぎて脳内ライブラリがフリーズした状態。", "膨大なデータを無意識下でリンクさせている「ディープラーニング」中。", "リアルタイムの会話。呼びかけが「文字化け」して聞こえています。", "視覚情報を減らし、脳内の整理が終わるまで静かに待ちましょう。");
+        r("grimoire", "inner", "失敗を恐れ、白紙のページを抱えて震えている状態。", "慎重なリスク検討。二度と同じ間違いをしないための深い内省。", "未知の領域への一歩。正解がないことが恐怖になっています。", "「失敗しても書き直せるよ」と伝え、最初の1行だけを一緒に作ります。");
+        // boots
+        r("boots", "normal", "体験を力に変える「光速の開拓者」。", "考えるより先に動く圧倒的な推進力。現場で学び道を切り拓く勇気があります。", "長時間の座学や待機。エンジンを止めることが最大のストレスです。", "「まずはやってみよう！」が最高の合言葉。動きながら学べる環境を作りましょう。");
+        r("boots", "over", "行き先不明のままアクセルが踏みっぱなしの状態。", "驚異的な周囲への反応速度。あらゆるチャンスに飛び込む準備状態。", "立ち止まって考えること。ブレーキランプが故障しています。", "物理的な「コース（枠組み）」を作り、エネルギーを安全な方向へ誘導します。");
+        r("boots", "explosion", "自由を縛られ、エンジンが焼き付いて暴走している状態。", "不当な束縛を跳ね除ける野生のパワー。現状打破のエネルギー。", "「静かにしなさい」という命令。抑圧されるほど火力が上がります。", "広い場所へ移動し、エネルギーを「発散」させます。落ち着いてから走るルールを決めます。");
+        r("boots", "sensitive", "ガソリンが空になり、道端でエンストしている状態。", "次の冒険に向けた「完全休息」。限界を超えて頑張った証拠です。", "移動や返事。指一本動かすのも重労働な状態です。", "無理に歩かせず、十分な栄養と睡眠を。レッカー移動（親の介助）が必要な時です。");
+        r("boots", "inner", "転んだショックで、ブーツを脱いで座り込んでいる状態。", "自分の限界を知るための「セルフメンテナンス」。", "「自分は下手だ」という劣等感。得意のスピードが怖くなっています。", "「ここまで走れたのはすごいよ」と走行距離（努力）を褒め、自信の再点火を待ちます。");
+        // lens
+        r("lens", "normal", "人の心を繋ぎ合わせる「愛のヒーラー」。", "相手の気持ちを色として感じるような深い共感力。場を和ませる奇跡の才能。", "ギスギスした競争や誰かが傷つく場面を見るのが耐えられません。", "「君がいるとみんな安心するね」とその存在自体を肯定しましょう。");
+        r("lens", "over", "相手の顔色を見すぎて、自分を見失っている状態。", "360度の感情センサー。周囲のニーズを察知する超能力的な敏感さ。", "「自分はどうしたいか」を決めること。自分と他人の境界が消えています。", "「君はどう思う？」と優しく問いかけ、自分軸に戻す手伝いをしてあげてください。");
+        r("lens", "explosion", "周囲の怒りや悲しみを吸い込みすぎて爆発した状態。", "感情の増幅器。誰かのために怒れるピュアで熱い心。", "冷静な話し合い。感情の津波に飲み込まれて自分でも制御できません。", "まずは親が落ち着くこと。鏡のように親の冷静さがレンズに反射して伝わります。");
+        r("lens", "sensitive", "感情のキャパシティが満杯になり、白黒の世界に逃げた状態。", "心を守るための「感情のセーフモード」。", "コミュニケーション。何も感じないように心を空っぽにしています。", "言葉を使わない癒やしを。ハグや静かに寄り添うだけでレンズは浄化されます。");
+        r("lens", "inner", "自分がいると場が乱れると思い込み、気配を消している状態。", "究極の献身。自分が消えてでも平和を守ろうとする高潔さ。", "注目を浴びること。自己主張を「悪」だと思い込んでいます。", "「君がそこにいるだけで、私は嬉しい」というメッセージを伝え続けてください。");
+        // mirror
+        r("mirror", "normal", "真理の海を泳ぐ「静かなる哲学者」。", "自分の心を客観的に見つめる高いメタ認知能力。自分を律する強い精神性。", "表面的な雑談や意味のない集団行動。", "「一人の時間」は彼にとっての酸素です。邪魔されない空間を保証しましょう。");
+        r("mirror", "over", "自分の「ダメなところ」ばかりを映し出す、脳内会議のパニック。", "徹底した自己検証能力。より良くなろうとする向上心の裏返し。", "思考を止めること。反省がループしてしまい出口が見えません。", "「今は十分考えたね」と思考を切り上げるスイッチ役になってあげてください。");
+        r("mirror", "explosion", "溜め込んだ違和感が、冷徹な真実（言葉）として噴出した状態。", "本質を突く鋭い洞察。ごまかしを許さない誠実さ。", "感情をオブラートに包むこと。正論という武器で相手をなぎ倒します。", "「その通りだね」と一度認めつつ、「伝え方」の武器を一緒に選ぶ練習を。");
+        r("mirror", "sensitive", "思考の深海に潜りすぎ、水圧（疲れ）で動けなくなった状態。", "圧倒的な「空想の翼」。深い精神世界での休息。", "現実世界のルーティン。着替えや食事さえも「遠い出来事」です。", "地上（現実）への案内人に。優しく手を引いて一つずつ現実の動作を。");
+        r("mirror", "inner", "誰も自分を理解してくれないと悟り、深海に沈んだ状態。", "孤独の中でも折れない「自分軸」の構築。", "助けを求めること。一人で完結させる癖がついています。", "潜水艦（親）が隣に並走していることを、静かな態度で示し続けましょう。");
+        // breaker
+        r("breaker", "normal", "限界を超えていく「不屈の挑戦者」。", "決めた目標に対して岩をも砕く集中力を発揮。歴史を変えるのはこのタイプです。", "途中でやめること。集中が切れる時の衝撃は凄まじいものがあります。", "区切りをつける時は「予告」を。集中を丁寧に「着陸」させてあげましょう。");
+        r("breaker", "over", "「勝たなきゃ！」という強迫観念で余裕を失った突撃状態。", "異常なほどの瞬発力。誰よりも速くゴールを掴もうとする執念。", "仲間との歩調。視界が狭くなり周りの存在が消えています。", "広い視点へ誘導。「あっちの景色も見てみよう」と一旦クールダウンを。");
+        r("breaker", "explosion", "目標を邪魔され、情熱が怒りの炎に変わった状態。", "絶対に妥協しない魂。壁をぶち破るための圧倒的な火力。", "敗北の受容。負けや失敗は「自分の存在否定」に感じられています。", "「悔しかったね」と情熱そのものを認めます。落ち着いてから「次の作戦」を。");
+        r("breaker", "sensitive", "全エネルギーを使い果たし、灰になった状態。", "限界までやり抜いた証。脳の回路をクールダウンしています。", "次の目標設定。今は何も考えられない「無」の状態です。", "勇者の休息。何もしない時間をたっぷり与え、エネルギーが溜まるのを待ちます。");
+        r("breaker", "inner", "自尊心の盾が壊れ、弱気な自分を隠している状態。", "次の戦いに向けた慎重なエネルギー温存。", "視線を上げること。負けた自分を恥じています。", "「勝っても負けても、君は勇者だよ」と存在の価値を伝え直しましょう。");
+        // gear
+        r("gear", "normal", "正確なリズムを刻み、秩序を作る「安定の神」。", "習慣化の天才。一度歯車が噛み合えば誰にも真似できない持続力を発揮します。", "「適当に」「いい感じに」という曖昧なルール。", "彼のルーティンを尊重しましょう。それが「心の平和」を保つエネルギー源です。");
+        r("gear", "over", "歯車が空回りし、完璧を求めて修正が止まらない状態。", "超高精度のエラーチェック。細かな間違いも逃しません。", "切り上げること。終わりが見えないと歯車が止まりません。", "「あと○分で終わり」とタイマーを使い、終わりのタイミングを可視化します。");
+        r("gear", "explosion", "ルーティンを壊され、歯車が噛み合わず火花を散らしている状態。", "自分のスタイルを貫く圧倒的な意志の強さ。", "予想外の事態への適応。脳が「エラー」で埋め尽くされています。", "謝罪とリセット。「元に戻そうね」と伝え、安心できるいつもの形に修復する手伝いを。");
+        r("gear", "sensitive", "変化に対応しようとして摩耗し、自動操縦で動いている状態。", "疲れていても最低限の役割をこなす強い責任感の裏返し。", "創造的な活動や新しいことを楽しむ余裕。", "「いつも通りでいいよ」と伝え、新しい刺激を一切与えない時間を作ります。");
+        r("gear", "inner", "変化を恐れるあまり、極小のルーティンの中に閉じこもった状態。", "狭く深い追求。特定の限定的な分野での圧倒的知識。", "未知の体験への挑戦。リスクが大きく見えすぎています。", "今のこだわりを徹底的に認めます。安心の土台ができて初めて歯車は外へと広がります。");
+        // hammer
+        r("hammer", "normal", "どっしり構えて世界を支える「大地の守護神」。", "些細なことに動じない安定感と、いざという時の圧倒的なパワー。", "素早い切り替え。エンジンがかかるまで物理的に時間がかかります。", "予定の30分前からウォームアップを。ゆっくりとした動きを尊重しましょう。");
+        r("hammer", "over", "急かされてパニックになり、巨大なハンマーを振り回している状態。", "周囲に合わせようとする健気な努力の現れ。", "細かい調整。焦るほどに不器用になりミスが重なります。", "「時間はたっぷりあるよ」と伝え、まずは心拍数を下げさせましょう。");
+        r("hammer", "explosion", "溜め込んだマグマが一気に噴火した天変地異のような爆発。", "限界まで我慢し続けた「優しさ」の裏返し。凄まじい感情の解放。", "言葉による説明。爆発中は火山の中にいるようなものです。", "物理的距離をとり噴火が終わるのを待ちます。その後、溜まった原因を除去します。");
+        r("hammer", "sensitive", "意識が地層の奥深くまで潜っている超深いスリープ状態。", "完璧な外部遮断による自己防衛。エネルギーの蓄積。", "覚醒。揺り起こしても脳のスイッチが入っていません。", "光や音楽など五感を優しく刺激して「浮上」を手伝いましょう。");
+        r("hammer", "inner", "「自分はのろまだ」と自分を責め、地中に隠れた状態。", "自分のペースを守るための自己探求。", "集団のスピード。遅れている自分に罪悪感を持っています。", "「ゆっくりなのは丁寧だからだよ」とスピードを価値にしない評価を。");
+        // flute
+        r("flute", "normal", "言葉で世界を動かす「叡智の語り部」。", "豊かな語彙と論理で大人とも対等に話せる知性。交渉や表現で輝きます。", "「なんとなく察して」という非言語的コミュニケーション。", "言葉で筋道を通して説明しましょう。納得すれば最高の協力者になります。");
+        r("flute", "over", "思考が言葉となって溢れ出し、止まらなくなった状態。", "溢れ出るアウトプット。思考が言語化され高速で整理されています。", "聞き手に回ること。相手の反応を見る余裕が消えています。", "「一度、紙に書いてみよう」と口からではなく手からの出力へ誘導します。");
+        r("flute", "explosion", "言葉を矢に変えて相手を徹底的に射抜く論破モード。", "矛盾を許さない正論の強さ。言葉による自己防衛能力。", "感情への配慮。正しいことが「正義」であり優しさは二の次になります。", "正論に正論で返さないこと。まずは「言いたいことはわかった」と受容します。");
+        r("flute", "sensitive", "言葉の糸がもつれ、何を伝えたいか見失った状態。", "脳内での情報の非言語的処理。言葉を超えたイメージ構築中。", "正確な伝達。単語が出てこずもどかしさを感じています。", "カードやイラストなど言葉以外のツールを使ってコミュニケーションを。");
+        r("flute", "inner", "「自分の言葉は届かない」とフルートを折ってしまった状態。", "心の中での豊かな物語紡ぎ。沈黙の中での深い内省。", "声を出すこと。誤解されることを極端に恐れています。", "手紙や交換日記など非対面の「文字」での対話から再開しましょう。");
+        // scope
+        r("scope", "normal", "すべてを映像で捉える「視覚の予言者」。", "空間把握やデザイン能力に長け、全体像を瞬時にイメージ化できる才能。", "長い話を聞くこと。言葉は「ノイズ」になりやすいです。", "指示は「図解」か「写真」で。百の言葉より一の映像が彼を動かします。");
+        r("scope", "over", "視界に入る情報が多すぎて脳内モニターが砂嵐状態。", "同時に多くの情報を捉えるマルチ・オブザーバー。", "絞り込むこと。目に入るものすべてが「重要」に見えています。", "パーテーションなどで視界を遮り、情報の「窓」を小さくしてあげましょう。");
+        r("scope", "explosion", "視覚的ノイズ（散らかった部屋、眩しい光）に耐えきれず爆発した状態。", "美しさと調和を求める並外れた美的感性。", "乱雑な環境。視覚の不調和が「痛み」として感じられています。", "部屋を片付けるか暗い場所へ。視覚的な「静寂」が薬になります。");
+        r("scope", "sensitive", "脳内の美しい映像世界に没頭し、現実を忘れている状態。", "驚異的な想像力。頭の中で映画を一本上映しているような集中状態。", "現実への呼び戻し。今は「ここ」に魂がいません。", "肩をポンと叩くなど触覚を使ってゆっくりと現実に着地させます。");
+        r("scope", "inner", "自分の見えている世界を共有できず、視線を落とした状態。", "細部への執着による独自の芸術的センスの構築。", "アイコンタクト。目が合うことで入ってくる情報が多すぎて疲弊します。", "目を合わせず同じ方向（景色）を見ながら話すと安心します。");
+        // armor
+        r("armor", "normal", "みんなの期待を背負って立つ「高潔なリーダー」。", "正義感が強く、誰かのために頑張ることで最大の力を発揮します。", "手抜きをすること。真面目すぎて自分が疲れるまで気づきません。", "「よくやってるね」と結果だけでなく「姿勢」を認めてあげましょう。");
+        r("armor", "over", "「ちゃんとしなきゃ」という重圧で鎧が重くなりすぎた状態。", "徹底したセルフコントロールの努力。完璧主義の極致。", "失敗すること。一つのミスが鎧にヒビを入れるような恐怖に感じます。", "「失敗はデータ収集だよ」とリフレーミングを。");
+        r("armor", "explosion", "「なんで自分だけ頑張ってるの！」と不公平感から噴火した状態。", "公平性を守ろうとする強い意志。社会を変える正義の力。", "ゆるさ、適当さ。ルールを守らない他者が許せません。", "彼の「頑張り」を徹底的に労い、重い鎧を一度脱がせてあげましょう。");
+        r("armor", "sensitive", "過適応の果てに心が折れ、空っぽの鎧だけで動いている状態。", "極限状態でも役割を放棄しない驚異的な自己抑制。", "自分の欲求を感じること。「自分がどうしたいか」が死んでいます。", "役割をすべて免除し「何もしなくていい時間」を聖域として守ります。");
+        r("armor", "inner", "期待に応えられなかった自分を恥じ、鎧の中に隠れた状態。", "孤高の努力。誰にも見せず自分を磨き直そうとする強さ。", "他者への甘え。弱さを見せることは「騎士失格」だと思っています。", "「弱くても、君は君だよ」と鎧の中の素顔の彼を愛していることを伝えます。");
+        // masterkit (all-rounder)
+        r("masterkit", "normal", "特定の武器に頼らず、どんな状況にも柔軟に対応できる「万能型」の資質を持っています。", "突出したクセがない代わりに、周囲との調和を保ち、チームの「隙間」を埋めることができる貴重な存在です。いわば、どんなパーティーにも欠かせない「要（かなめ）」です。", "「これだけは誰にも負けない」というこだわりが見えにくい分、自分には強みがないと感じてしまうことがあるかもしれません。", "君は「何でもできる」のが最大の強み。自分の良さを探すより、周りの個性的な仲間たちをどう繋げるかを考えると、君の装備はより一層輝き出します。");
+        r("masterkit", "over", "万能であるがゆえに、あらゆる方向からの刺激を受け取りすぎている状態。", "多角的な視点で状況を把握できる広い視野。どんな情報も拾える万能センサーが作動中です。", "優先順位をつけること。すべてに対応しようとして、どこから手をつけるか迷っています。", "「今日はこの1つだけでOK」と、万能さを一旦封印して1点集中させてあげましょう。");
+        r("masterkit", "explosion", "バランスを保とうとする努力が限界に達し、全方向に力が暴発した状態。", "すべての人の気持ちや状況を理解しようとした結果の爆発。深い共感力の現れです。", "冷静に「一つの立場」を取ること。全員の味方をしようとして疲弊しています。", "「全部背負わなくていいんだよ」と伝え、まずは自分自身の気持ちだけに集中させます。");
+        r("masterkit", "sensitive", "万能さを維持するためにすべてのエネルギーを使い果たした省エネモード。", "これまで周囲を支え続けてきた貢献の証。心と体が「もう十分頑張った」と言っています。", "誰かの期待に応えること。今はすべてのスイッチをオフにする必要があります。", "役割から完全に解放し、何もしなくていい空白の時間をたっぷりと。");
+        r("masterkit", "inner", "『自分には特別な武器がない』と思い込み、冒険者ギルドの隅で座り込んでいる状態。", "自分の強みを探す旅の途中。多くの武器を試した経験が、実は最大の財産です。", "自信を持って一歩を踏み出すこと。周りのスペシャリストと自分を比べてしまっています。", "「君がいるからチームが成り立っているんだよ」と、存在そのものの価値を伝え続けてください。");
 
-/* ===== APP STATE ===== */
-let age="elementary", qIdx=0, part="item", itemScores=new Array(12).fill(0), modeScores=[0,0,0,0,0];
-const $=id=>document.getElementById(id);
-const app=document.querySelector('.app');
+        // All-rounder item definition
+        const ALLROUNDER_ITEM = { id: "masterkit", name: "万能のマスターキット（始まりのブレイブセット）", short: "マスターキット", type: "バランス・万能型", icon: "🎯", prefix: "B", w: { ai: .5, ah: .5, as: .5, ar: .5 } };
 
-function createStars(){const c=document.getElementById('stars');for(let i=0;i<80;i++){const s=document.createElement('span');s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*3}s`;c.appendChild(s);}}
-createStars();
+        /* ===== APP STATE ===== */
+        let age = "elementary", qIdx = 0, part = "item", itemScores = new Array(12).fill(0), modeScores = [0, 0, 0, 0, 0];
+        const $ = id => document.getElementById(id);
+        const app = document.querySelector('.app');
 
-function show(html){app.innerHTML=html;app.querySelector('.screen').classList.add('active');window.scrollTo(0,0);}
+        function createStars() { const c = document.getElementById('stars'); for (let i = 0; i < 80; i++) { const s = document.createElement('span'); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${1 + Math.random() * 2}px;height:${1 + Math.random() * 2}px;--d:${2 + Math.random() * 4}s;animation-delay:${Math.random() * 3}s`; c.appendChild(s); } }
+        createStars();
 
-function start(){show(`<div class="screen"><h1>⚔️ 冒険の装備診断</h1><p class="subtitle">あなたの「冒険の装備（アイテム）」を見つけよう！<br>全25問の質問に答えると、あなたの特性と今の状態がわかります。</p><h2>👤 まず、年齢を選んでね</h2><div class="age-cards"><div class="card age-card" onclick="setAge('preschool')"><div class="emoji">🧒</div><div class="label">3〜6歳</div><div class="desc">保護者が回答</div></div><div class="card age-card" onclick="setAge('elementary')"><div class="emoji">🎒</div><div class="label">小学生</div><div class="desc">本人 or 保護者</div></div><div class="card age-card" onclick="setAge('adult')"><div class="emoji">🧑</div><div class="label">中学生以上</div><div class="desc">セルフチェック</div></div></div><p class="footer-note">※ これは医療診断ツールではありません。<br>「今の状態における傾向」として参考にしてください。</p></div>`);}
+        function show(html) { app.innerHTML = html; app.querySelector('.screen').classList.add('active'); window.scrollTo(0, 0); }
 
-function setAge(a){age=a;qIdx=0;part="item";itemScores=new Array(12).fill(0);modeScores=[0,0,0,0,0];showQuestion();}
+        function start() { show(`<div class="screen"><h1>⚔️ 冒険の装備診断</h1><p class="subtitle">あなたの「冒険の装備（アイテム）」を見つけよう！<br>全25問の質問に答えると、あなたの特性と今の状態がわかります。</p><h2>👤 まず、年齢を選んでね</h2><div class="age-cards"><div class="card age-card" onclick="setAge('preschool')"><div class="emoji">🧒</div><div class="label">3〜6歳</div><div class="desc">保護者が回答</div></div><div class="card age-card" onclick="setAge('elementary')"><div class="emoji">🎒</div><div class="label">小学生</div><div class="desc">本人 or 保護者</div></div><div class="card age-card" onclick="setAge('adult')"><div class="emoji">🧑</div><div class="label">中学生以上</div><div class="desc">セルフチェック</div></div></div><p class="footer-note">※ これは医療診断ツールではありません。<br>「今の状態における傾向」として参考にしてください。</p></div>`); }
 
-function showQuestion(){
-const isItem=part==="item";
-const total=isItem?15:10;
-const idx=isItem?qIdx:qIdx;
-const qText=isItem?QUESTIONS.item[age][idx]:QUESTIONS.mode[idx];
-const choices=isItem?CHOICES_ITEM:CHOICES_MODE;
-const globalIdx=isItem?qIdx+1:qIdx+16;
-const partLabel=isItem?"⚔️ Part 1：装備判定":"🌀 Part 2：状態判定（直近1ヶ月）";
-const pct=((globalIdx)/25*100);
-let html=`<div class="screen"><div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div><div class="q-number">${partLabel}　${globalIdx} / 25</div><div class="q-text">${qText}</div><div class="choices">`;
-choices.forEach((c,i)=>{html+=`<div class="choice" onclick="answer(${i})">${c}</div>`;});
-html+=`</div></div>`;
-show(html);
-}
+        function setAge(a) { age = a; qIdx = 0; part = "item"; itemScores = new Array(12).fill(0); modeScores = [0, 0, 0, 0, 0]; showQuestion(); }
 
-function answer(ci){
-const score=SCORES[ci];
-if(part==="item"){
-const map=Q_MAP[qIdx];
-map.forEach(([itemIdx,weight])=>{itemScores[itemIdx]+=score*weight;});
-qIdx++;
-if(qIdx>=15){part="mode";qIdx=0;}
-}else{
-const modeIdx=Math.floor(qIdx/2);
-modeScores[modeIdx]+=score;
-qIdx++;
-if(qIdx>=10){showLoading();return;}
-}
-showQuestion();
-}
+        function showQuestion() {
+            const isItem = part === "item";
+            const total = isItem ? 15 : 10;
+            const idx = isItem ? qIdx : qIdx;
+            const qText = isItem ? QUESTIONS.item[age][idx] : QUESTIONS.mode[idx];
+            const choices = isItem ? CHOICES_ITEM : CHOICES_MODE;
+            const globalIdx = isItem ? qIdx + 1 : qIdx + 16;
+            const partLabel = isItem ? "⚔️ Part 1：装備判定" : "🌀 Part 2：状態判定（直近1ヶ月）";
+            const pct = ((globalIdx) / 25 * 100);
+            let html = `<div class="screen"><div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div><div class="q-number">${partLabel}　${globalIdx} / 25</div><div class="q-text">${qText}</div><div class="choices">`;
+            choices.forEach((c, i) => { html += `<div class="choice" onclick="answer(${i})">${c}</div>`; });
+            html += `</div></div>`;
+            show(html);
+        }
 
-function showLoading(){
-show(`<div class="screen"><div class="loader"><div class="spinner"></div><h2>🔮 装備を鑑定中...</h2><p class="subtitle">あなたにぴったりの装備を探しています</p></div></div>`);
-setTimeout(()=>showResult(),2000);
-}
+        function answer(ci) {
+            const score = SCORES[ci];
+            if (part === "item") {
+                const map = Q_MAP[qIdx];
+                map.forEach(([itemIdx, weight]) => { itemScores[itemIdx] += score * weight; });
+                qIdx++;
+                if (qIdx >= 15) { part = "mode"; qIdx = 0; }
+            } else {
+                const modeIdx = Math.floor(qIdx / 2);
+                modeScores[modeIdx] += score;
+                qIdx++;
+                if (qIdx >= 10) { showLoading(); return; }
+            }
+            showQuestion();
+        }
 
-function calcResult(){
-// Find top item with tiebreak
-let maxScore=-1;let topItem=0;
-for(const ti of TIEBREAK){if(itemScores[ti]>maxScore){maxScore=itemScores[ti];topItem=ti;}}
-// Determine mode by SOS priority
-// modeScores: [over, explosion, sensitive, inner, normal]
-// Map: 0=over(pri3), 1=explosion(pri5), 2=sensitive(pri2), 3=inner(pri4), 4=normal(pri1)
-const modeMap=["over","explosion","sensitive","inner","normal"];
-const threshold=4;
-let topMode="normal";
-// Check by SOS priority: explosion(1) > inner(3) > over(0) > sensitive(2)
-const sosPri=[1,3,0,2];
-for(const mi of sosPri){if(modeScores[mi]>=threshold){topMode=modeMap[mi];break;}}
-if(topMode==="normal"&&modeScores[4]<threshold){
-// If normal is also low, pick highest negative
-let mx=0,mxi=-1;
-sosPri.forEach(mi=>{if(modeScores[mi]>mx){mx=modeScores[mi];mxi=mi;}});
-if(mxi>=0&&mx>0)topMode=modeMap[mxi];
-}
-return{item:ITEMS[topItem],mode:MODES.find(m=>m.id===topMode),itemIdx:topItem};
-}
+        function showLoading() {
+            show(`<div class="screen"><div class="loader"><div class="spinner"></div><h2>🔮 装備を鑑定中...</h2><p class="subtitle">あなたにぴったりの装備を探しています</p></div></div>`);
+            setTimeout(() => showResult(), 2000);
+        }
 
-function showResult(){
-const{item,mode,itemIdx}=calcResult();
-const prefix=item.prefix==="A"?mode.pA:mode.pB;
-const res=R[item.id][mode.id];
-const adhdI=(item.w.ai*10).toFixed(0),adhdH=(item.w.ah*10).toFixed(0),asdS=(item.w.as*10).toFixed(0),asdR=(item.w.ar*10).toFixed(0);
-let html=`<div class="screen"><div class="result-icon">${item.icon}</div><div class="result-title">${prefix} ${item.short}</div><div class="result-type">${item.name}（${item.type}）× ${mode.name}モード</div><div class="card"><div class="section"><div class="section-label soul">🔮 魂のステータス</div><p>${res.s}</p></div><div class="section"><div class="section-label talent">✨ きらめく才能</div><p>${res.t}</p></div><div class="section"><div class="section-label weakness">🌀 今のニガテ</div><p>${res.w}</p></div><div class="section"><div class="section-label support">🛡️ 聖なるサポート（環境調整）</div><p>${res.sp}</p></div></div>`;
-html+=`<button class="btn ghost small" onclick="toggleDev()">🔧 開発者モード</button><div class="dev-panel" id="devPanel"><strong>内部パラメータ</strong><table><tr><th>項目</th><th>スコア</th></tr>`;
-ITEMS.forEach((it,i)=>{html+=`<tr><td>${it.icon} ${it.short}</td><td>${itemScores[i]}</td></tr>`;});
-html+=`</table><br><strong>臨床特性値</strong><table><tr><td>ADHD-I</td><td>${adhdI}</td><td>ADHD-H</td><td>${adhdH}</td></tr><tr><td>ASD-S</td><td>${asdS}</td><td>ASD-R</td><td>${asdR}</td></tr></table><br><strong>モードスコア</strong><table><tr><td>過覚醒</td><td>${modeScores[0]}</td><td>爆発</td><td>${modeScores[1]}</td></tr><tr><td>鈍感</td><td>${modeScores[2]}</td><td>内向</td><td>${modeScores[3]}</td></tr><tr><td>通常</td><td>${modeScores[4]}</td><td></td><td></td></tr></table></div>`;
-html+=`<button class="btn" onclick="start()">🔄 もう一度やる</button><p class="footer-note">※ これは医療診断ではありません。<br>「今の状態における傾向」として参考にしてください。</p></div>`;
-show(html);
-}
+        function calcResult() {
+            // Check for all-rounder: low standard deviation = balanced scores
+            const validScores = itemScores.filter(s => s > 0);
+            const mean = itemScores.reduce((a, b) => a + b, 0) / 12;
+            const variance = itemScores.reduce((a, b) => a + (b - mean) ** 2, 0) / 12;
+            const stdDev = Math.sqrt(variance);
+            const maxS = Math.max(...itemScores);
+            const sorted = [...itemScores].sort((a, b) => b - a);
+            const gap = sorted[0] - sorted[1];
+            const isAllRounder = (maxS > 0) && (stdDev < mean * 0.35 || gap <= maxS * 0.1);
 
-function toggleDev(){const p=$('devPanel');p.classList.toggle('show');}
+            // Find top item with tiebreak
+            let maxScore = -1; let topItem = 0;
+            for (const ti of TIEBREAK) { if (itemScores[ti] > maxScore) { maxScore = itemScores[ti]; topItem = ti; } }
+            // Determine mode by SOS priority
+            const modeMap = ["over", "explosion", "sensitive", "inner", "normal"];
+            const threshold = 4;
+            let topMode = "normal";
+            const sosPri = [1, 3, 0, 2];
+            for (const mi of sosPri) { if (modeScores[mi] >= threshold) { topMode = modeMap[mi]; break; } }
+            if (topMode === "normal" && modeScores[4] < threshold) {
+                let mx = 0, mxi = -1;
+                sosPri.forEach(mi => { if (modeScores[mi] > mx) { mx = modeScores[mi]; mxi = mi; } });
+                if (mxi >= 0 && mx > 0) topMode = modeMap[mxi];
+            }
+            const item = isAllRounder ? ALLROUNDER_ITEM : ITEMS[topItem];
+            return { item, mode: MODES.find(m => m.id === topMode), itemIdx: topItem, isAllRounder };
+        }
 
-start();
-</script>
+        function drawRadar(canvasId) {
+            const canvas = document.getElementById(canvasId); if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 40;
+            const n = 12, maxVal = Math.max(...itemScores, 1);
+            const labels = ITEMS.map(it => it.icon + it.short.slice(0, 4));
+            // Draw grid
+            for (let ring = 1; ring <= 4; ring++) {
+                ctx.beginPath();
+                for (let i = 0; i <= n; i++) { const a = Math.PI * 2 * i / n - Math.PI / 2; const rr = r * ring / 4; const x = cx + Math.cos(a) * rr; const y = cy + Math.sin(a) * rr; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+                ctx.closePath(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.stroke();
+            }
+            // Draw axes & labels
+            for (let i = 0; i < n; i++) {
+                const a = Math.PI * 2 * i / n - Math.PI / 2;
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.stroke();
+                const lx = cx + Math.cos(a) * (r + 24), ly = cy + Math.sin(a) * (r + 24);
+                ctx.fillStyle = 'rgba(232,228,240,0.6)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labels[i], lx, ly);
+            }
+            // Draw data polygon
+            ctx.beginPath();
+            for (let i = 0; i <= n; i++) { const idx = i % n; const a = Math.PI * 2 * idx / n - Math.PI / 2; const v = itemScores[idx] / maxVal; const x = cx + Math.cos(a) * r * v; const y = cy + Math.sin(a) * r * v; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255,215,0,0.15)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,215,0,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+            // Draw data points
+            for (let i = 0; i < n; i++) {
+                const a = Math.PI * 2 * i / n - Math.PI / 2; const v = itemScores[i] / maxVal;
+                ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * v, cy + Math.sin(a) * r * v, 3, 0, Math.PI * 2); ctx.fillStyle = '#ffd700'; ctx.fill();
+            }
+        }
+
+        function showResult() {
+            const { item, mode, itemIdx, isAllRounder } = calcResult();
+            const prefix = item.prefix === "A" ? mode.pA : mode.pB;
+            const res = R[item.id][mode.id];
+            const adhdI = (item.w.ai * 10).toFixed(0), adhdH = (item.w.ah * 10).toFixed(0), asdS = (item.w.as * 10).toFixed(0), asdR = (item.w.ar * 10).toFixed(0);
+            const badge = isAllRounder ? '<div style="text-align:center"><span class="allrounder-badge">🎯 オールラウンダー</span></div>' : '';
+            let html = `<div class="screen"><div class="result-icon">${item.icon}</div><div class="result-title">${prefix} ${item.short}</div><div class="result-type">${item.name}（${item.type}）× ${mode.name}モード</div>${badge}<div class="radar-wrap"><canvas id="radarCanvas" width="360" height="360"></canvas></div><div class="card"><div class="section"><div class="section-label soul">🔮 魂のステータス</div><p>${res.s}</p></div><div class="section"><div class="section-label talent">✨ きらめく才能</div><p>${res.t}</p></div><div class="section"><div class="section-label weakness">🌀 今のニガテ</div><p>${res.w}</p></div><div class="section"><div class="section-label support">🛡️ 聖なるサポート（環境調整）</div><p>${res.sp}</p></div></div>`;
+            html += `<button class="btn ghost small" onclick="toggleDev()">🔧 開発者モード</button><div class="dev-panel" id="devPanel"><strong>内部パラメータ</strong><table><tr><th>項目</th><th>スコア</th></tr>`;
+            ITEMS.forEach((it, i) => { html += `<tr><td>${it.icon} ${it.short}</td><td>${itemScores[i]}</td></tr>`; });
+            html += `</table><br><strong>臨床特性値</strong><table><tr><td>ADHD-I</td><td>${adhdI}</td><td>ADHD-H</td><td>${adhdH}</td></tr><tr><td>ASD-S</td><td>${asdS}</td><td>ASD-R</td><td>${asdR}</td></tr></table><br><strong>モードスコア</strong><table><tr><td>過覚醒</td><td>${modeScores[0]}</td><td>爆発</td><td>${modeScores[1]}</td></tr><tr><td>鈍感</td><td>${modeScores[2]}</td><td>内向</td><td>${modeScores[3]}</td></tr><tr><td>通常</td><td>${modeScores[4]}</td><td></td><td></td></tr></table>`;
+            if (isAllRounder) { html += `<br><strong>⚡ オールラウンダー判定</strong><br><span>スコアのバラツキが小さいため万能型と判定</span>`; }
+            html += `</div>`;
+            html += `<button class="btn" onclick="start()">🔄 もう一度やる</button><p class="footer-note">※ これは医療診断ではありません。<br>「今の状態における傾向」として参考にしてください。</p></div>`;
+            show(html);
+            setTimeout(() => drawRadar('radarCanvas'), 100);
+        }
+
+        function toggleDev() { const p = $('devPanel'); p.classList.toggle('show'); }
+
+        start();
+    </script>
 </body>
+
 </html>
